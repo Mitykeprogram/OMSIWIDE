@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Letöltések</title>
+<link rel="icon" type="image/png" href="favicon.png">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:wdth,wght@75..100,300..800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+<nav aria-label="Oldalak"><a class="brand" href="index.html"><img src="logo.png" alt="OMSI Wide kezdőlap"></a><a href="index.html">Főoldal</a><details class="drop"><summary aria-current="page">Letöltések</summary><div class="drop-menu"><a href="download.html#vehicles" data-cat="vehicles">Járművek</a><a href="download.html#repaints" data-cat="repaints">Festések</a><a href="download.html#maps" data-cat="maps">Pályák</a></div></details><a href="telepites.html">Telepítés</a><a href="segitseg.html">Segítség</a><a href="rolunk.html">Rólunk</a></nav>
+<main class="modpage"><h1 id="cat">Járművek</h1><form class="tools" id="bar" role="search">
+<div class="searchbox"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></svg><input type="text" id="search" placeholder="Keresés név vagy készítő szerint" aria-label="Keresés" autocomplete="off"><button type="button" id="clear" aria-label="Keresés törlése" hidden>×</button></div>
+<div class="bar-row"><p class="count" id="count" aria-live="polite"></p><div class="seg" role="radiogroup" aria-label="Rendezés"><label><input type="radio" name="sort" value="new" checked><span>Legújabb</span></label><label><input type="radio" name="sort" value="name"><span>Név</span></label></div></div>
+</form>
+<div id="list"></div>
+<dialog id="zoom"><img alt=""></dialog></main>
+<footer>Az OMSI Wide közösségi projekt, nem áll kapcsolatban az MR-Software vagy az Aerosoft céggel.</footer>
+</div>
+<div class="social"><a class="invite" href="#" aria-label="Discord"><i class="fa-brands fa-discord" aria-hidden="true"></i><span>Discord</span></a><a data-social="youtube" href="#" hidden aria-label="YouTube"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x='3' y='6' width='18' height='12' rx='3'/><path d='M10 9.5l5 2.500-5 2.500z'/></svg></a><a data-social="facebook" href="#" hidden aria-label="Facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx='12' cy='12' r='9'/><path d='M15 8h-1.500a1.500 1.500 0 0 0-1.500 1.500V21M9.500 13h5'/></svg></a><a data-social="instagram" href="#" hidden aria-label="Instagram"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x='4' y='4' width='16' height='16' rx='5'/><circle cx='12' cy='12' r='3.500'/></svg></a></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/js/fontawesome.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/js/brands.min.js"></script>
+<script src="mods.js"></script>
+<script src="common.js"></script>
+<script>
+const groups = {vehicles: VEHICLES.filter(m => !/fest/i.test(m.version)), repaints: VEHICLES.filter(m => /fest/i.test(m.version)), maps: MAPS};
+const titles = {vehicles: 'Járművek', repaints: 'Festések', maps: 'Pályák'};
+const fromHash = () => titles[location.hash.slice(1)] ? location.hash.slice(1) : 'vehicles';
+let tab = fromHash();
+const el = (tag, props) => Object.assign(document.createElement(tag), props);
+function line(label, text, cls) {
+  const p = el('p', {className: cls || ''});
+  p.append(el('strong', {textContent: label}), ' ' + text);
+  return p;
+}
+function row(m) {
+  const box = el('article', {className: 'mod'}), info = el('div', {className: 'mod-info'});
+  const pic = m.image ? el('img', {className: 'shot', src: m.image, alt: m.name}) : el('div', {className: 'shot', textContent: 'Még nincs képernyőkép'});
+  info.append(line(m.name, ''));
+  info.append(line('Típus:', m.version, 'big'));
+  if (m.authors) info.append(line('Készítők:', m.authors, 'big'));
+  const note = m.note || m.description || '';
+  if (m.updated) info.append(line('Frissítve:', m.updated + (note ? ' – ' + note : ''), 'big'));
+  else if (note) info.append(el('p', {className: 'big', textContent: note}));
+  const extra = [m.size && 'Méret: ' + m.size, m.requires && 'Szükséges: ' + m.requires].filter(Boolean).join(' · ');
+  if (extra) info.append(el('p', {className: 'meta', textContent: extra}));
+  const get = el('a', {className: 'get', textContent: m.link ? 'Letöltés' : 'Hamarosan'});
+  if (m.link) Object.assign(get, {href: m.link, target: '_blank', rel: 'noopener'}); else get.setAttribute('aria-disabled', 'true');
+  info.append(get);
+  const zoom = src => { const z = document.getElementById('zoom'); Object.assign(z.firstElementChild, {src, alt: m.name}); z.showModal(); };
+  let media = pic;
+  if (m.images.length > 1) media = gallery(m, zoom);
+  else if (m.image) { pic.classList.add('zoomable'); pic.tabIndex = 0; pic.onclick = () => zoom(m.image); pic.onkeydown = e => { if (e.key === 'Enter') zoom(m.image); }; }
+  if (m.pinned) { box.classList.add('pinned'); info.prepend(el('span', {className: 'pin', textContent: 'Kitűzött'})); }
+  box.append(media, info);
+  return box;
+}
+const search = document.getElementById('search'), bar = document.getElementById('bar'), clear = document.getElementById('clear');
+const day = m => (m.updated || '').replace(/\D/g, '');
+function render() {
+  document.getElementById('cat').textContent = titles[tab];
+  document.querySelectorAll('[data-cat]').forEach(a => a.toggleAttribute('data-on', a.dataset.cat === tab));
+  const q = search.value.trim().toLowerCase();
+  const items = groups[tab].filter(m => (m.name + ' ' + (m.authors || '')).toLowerCase().includes(q))
+    .sort((x, y) => !!y.pinned - !!x.pinned || (bar.elements.sort.value === 'name' ? x.name.localeCompare(y.name, 'hu') : day(y).localeCompare(day(x))));
+  const list = document.getElementById('list');
+  list.replaceChildren(...items.map(row));
+  document.getElementById('count').textContent = items.length ? items.length + ' mod' : '';
+  clear.hidden = !search.value;
+  if (!items.length) list.append(el('p', {className: 'empty', textContent: q ? 'Nincs találat.' : 'Itt még nincs semmi. Nézz vissza később!'}));
+}
+search.oninput = render; bar.onchange = e => { if (e.target.name === 'sort') render(); };
+bar.onsubmit = e => e.preventDefault();
+clear.onclick = () => { search.value = ''; render(); search.focus(); };
+document.getElementById('zoom').onclick = e => e.currentTarget.close();
+render();
+window.addEventListener('hashchange', () => { tab = fromHash(); render(); });
+</script>
+</body>
+</html>
