@@ -14,7 +14,7 @@ const VEHICLES = [
     note: "Szeretném közzétenni első érdembeli OMSI 2 festésmet, ami a JKM-656 rendszámú Volvo 7000 autóbuszt tartalmazza.", image: "JKM656.png", link: "https://mega.nz/file/7EhlQKwL#hcceNEjUdTVTqcCNjHcHSOywt0kuVaBUOizffMw_1ow" },
   { pinned: false, name: "Neoman - MRP-072", version: "Festés", authors: "Mityke", updated: "2026.10.14",
     note: "A modifikáció kizárólag a Festést tartalmazza, egyéb modifikáció nem érhető el jelenleg.", image: "MRP072.png", link: "https://mega.nz/file/CZ41HRKY#3Bg17MEKAJi_O2JqNOioFv0YgMJqjBJKE5rdweANKqY" },  
-  { pinned: true, name: "Volvo - LMG Series (LMG-140)", version: "Módosítás (DLC-re)", authors: "Mityke", updated: " - ",
+  { pinned: true, name: "Volvo - LMG Series (LMG-140)", version: "Módosítás (DLC-re)", authors: "Mityke", trailer: "https://www.youtube.com/watch?v=b45Clvc8eQ4&t=19s", updated: " - ",
     note: "WIP", images: ["LMG140.png", "LMG140-2.png"], link: "" },  
 ];
 

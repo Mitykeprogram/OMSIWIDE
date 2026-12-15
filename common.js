@@ -42,28 +42,38 @@ document.addEventListener('click', e => { if (!drop.contains(e.target) || e.targ
 document.addEventListener('keydown', e => { if (e.key === 'Escape') drop.open = false; });
 
 
-// Kiemelt modok: a járművek és pályák váltakozva jelennek meg
-const feature = document.getElementById('feature');
-if (feature) {
-  const all = [...VEHICLES.map(m => /fest/i.test(m.version) ? [m, 'Festés', 'repaints'] : [m, 'Jármű', 'vehicles']), ...MAPS.map(m => [m, 'Pálya', 'maps'])];
-  all.sort((x, y) => !!y[0].pinned - !!x[0].pinned);
-  const el = (tag, props) => Object.assign(document.createElement(tag), props);
-  let i = 0, paused = false;
-  function show() {
-    if (!all.length) { feature.replaceChildren(el('div', {className: 'shot', textContent: 'Hamarosan jönnek a modok'})); return; }
-    const [m, type, hash] = all[i];
-    const pic = m.image ? el('img', {className: 'shot', src: m.image, alt: ''}) : el('div', {className: 'shot', textContent: 'Még nincs képernyőkép'});
-    const info = el('div', {className: 'feature-info'}), text = el('div'), dots = el('div', {className: 'dots'});
-    text.append(el('small', {textContent: m.pinned ? 'Kitűzött · ' + type : type}), el('strong', {textContent: m.name}));
-    if (all.length > 1) dots.append(...all.map((_, k) => el('i', {className: k === i ? 'on' : ''})));
-    info.append(text, dots);
-    feature.href = 'download.html#' + hash;
-    feature.replaceChildren(pic, info);
+// Menü telefonon
+const burger = document.querySelector('.burger'), menu = document.getElementById('menu');
+burger.onclick = () => burger.setAttribute('aria-expanded', String(menu.classList.toggle('open')));
+
+// Modok száma kategóriánként
+const counts = {vehicles: VEHICLES.filter(m => !/fest/i.test(m.version)).length, repaints: VEHICLES.filter(m => /fest/i.test(m.version)).length, maps: MAPS.length};
+document.querySelectorAll('[data-count]').forEach(e => e.textContent = counts[e.dataset.count]);
+
+// Főoldal háttere: a modok képei váltják egymást, a kitűzöttek elöl
+const slides = document.getElementById('slides');
+if (slides) {
+  const caption = document.getElementById('caption'), dots = document.getElementById('dots');
+  const all = [...VEHICLES.map(m => /fest/i.test(m.version) ? [m, 'Festés', 'repaints'] : [m, 'Jármű', 'vehicles']), ...MAPS.map(m => [m, 'Pálya', 'maps'])]
+    .filter(([m]) => m.image).sort((x, y) => !!y[0].pinned - !!x[0].pinned);
+  let i = 0, timer;
+  const imgs = all.map(([m]) => Object.assign(document.createElement('img'), {src: m.image, alt: ''}));
+  slides.append(...imgs);
+  const buttons = all.map(([m], k) => Object.assign(document.createElement('button'), {type: 'button', ariaLabel: m.name, onclick: () => { show(k); play(); }}));
+  dots.append(...buttons);
+  function show(k) {
+    i = k;
+    imgs.forEach((img, n) => img.classList.toggle('on', n === k));
+    buttons.forEach((btn, n) => btn.setAttribute('aria-current', n === k));
+    const [m, type, hash] = all[k];
+    caption.href = 'letoltesek.html#' + hash;
+    caption.textContent = (m.pinned ? 'Kitűzött · ' : '') + type + ': ' + m.name + ' →';
   }
-  show();
-  for (const [name, value] of [['mouseenter', true], ['focus', true], ['mouseleave', false], ['blur', false]]) feature.addEventListener(name, () => paused = value);
-  if (all.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    setInterval(() => { if (!paused) { i = (i + 1) % all.length; show(); } }, 4000);
+  function play() {
+    clearInterval(timer);
+    if (all.length > 1 && !matchMedia('(prefers-reduced-motion: reduce)').matches) timer = setInterval(() => show((i + 1) % all.length), 5000);
+  }
+  if (all.length) { show(0); play(); }
 }
 
 // Hiányzó képfájl helyett felirat jelenik meg, nem törött kép ikon
